@@ -83,8 +83,8 @@ fun render(c:Context,o:JSONObject,strip:Boolean):Bitmap {
    }
    val big=o.n("Kiểu")==2 && !strip
    label(m.label,left,y,28f)
-   label("$value%",left+if(big)135 else 96,y,if(big)minOf(86f,step*.65f) else 38f,color)
-   if(!strip)label(time,if(ring)left else right-147,y+if(ring)31 else 0,21f)
+   label("$value%",left+if(big)115 else 96,y,if(big)minOf(82f,step*.55f) else 38f,color)
+   if(!strip)label(time,if(big)left+115 else if(ring)left else right-147,y+if(ring || big)30 else 0,21f)
    if(!ring && !big){
     val a=if(strip)left+210 else left
     val b=if(strip)y-10 else y+25

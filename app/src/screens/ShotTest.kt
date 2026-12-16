@@ -10,9 +10,16 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.*
 import java.io.File
 
+class ShotApp:android.app.Application(){
+ override fun onCreate(){
+  super.onCreate()
+  prefs().edit().putBoolean("mock",true).apply()
+  androidx.work.WorkManager.initialize(this,androidx.work.Configuration.Builder().build())
+ }
+}
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk=[34], qualifiers="w1200dp-h960dp-mdpi")
+@Config(application=ShotApp::class,sdk=[34], qualifiers="w1200dp-h960dp-mdpi")
 class ShotTest{
  @get:Rule val rule=createAndroidComposeRule<Main>()
  fun save(name:String,b:Bitmap){
@@ -21,9 +28,14 @@ class ShotTest{
  }
  @Test fun preview(){
   val c=rule.activity
-  rule.runOnIdle { c.prefs().edit().putBoolean("mock",true).apply(); c.setContent { androidx.compose.runtime.key("mock") { c.Editor() } } }
+  rule.runOnIdle { }
   rule.waitForIdle()
   listOf("dual","single","number","strip").forEachIndexed { i,name->save(name,render(c,defaults(i),i==3)) }
-  save("editor",rule.onRoot().captureToImage().asAndroidBitmap())
+  rule.runOnIdle {
+   val view=c.window.decorView
+   val b=Bitmap.createBitmap(view.width,view.height,Bitmap.Config.ARGB_8888)
+   view.draw(android.graphics.Canvas(b))
+   save("editor",b)
+  }
  }
 }

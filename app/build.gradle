@@ -44,6 +44,14 @@ if(project.hasProperty("screens")){
  android.testOptions.unitTests.all {
   systemProperty "robolectric.dependency.repo.url","https://repo.maven.apache.org/maven2"
   maxHeapSize="2g"
+  doFirst {
+   def runtime = classpath.files.find { it.name.startsWith('nativeruntime-dist-compat-') }
+   if(runtime){
+    def unpacked = file("$buildDir/nativeResources")
+    project.copy { from project.zipTree(runtime); into unpacked }
+    classpath = project.files(unpacked) + (classpath - project.files(runtime))
+   }
+  }
  }
  android.sourceSets.test.java.srcDir "src/screens"
  dependencies {
