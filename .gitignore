@@ -1,0 +1,11 @@
+.local-git/
+.secrets/
+.gradle/
+.idea/
+**/build/
+local.properties
+*.jks
+*.keystore
+.env
+*.apk
+.kotlin/
