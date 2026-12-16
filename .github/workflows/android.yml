@@ -2,42 +2,46 @@ name: Android
 on:
   push:
     branches: [main]
-  workflow_dispatch:
 permissions:
-  contents: write
-concurrency:
-  group: android-release
-  cancel-in-progress: true
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      dist: ${{ steps.changed.outputs.dist }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: changed
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ "$BEFORE" =~ ^0+$ ]]; then BEFORE=$(git hash-object -t tree /dev/null); fi
+          git diff --name-only "$BEFORE" "$GITHUB_SHA" -- dist/ > "$RUNNER_TEMP/dist-files"
+          if [[ -s "$RUNNER_TEMP/dist-files" ]]; then echo "dist=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew testDebugUnitTest
-      - name: Sign release
-        env:
-          KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          mkdir -p .secrets
-          printf '%s' "$KEY" | base64 -d > .secrets/release.jks
-          ./gradlew assembleRelease
-          echo "{\"versionCode\":$GITHUB_RUN_NUMBER}" > version.json
-          cp app/build/outputs/apk/release/app-release.apk .
-      - name: Publish
+      - run: ./gradlew assembleDebug testDebugUnitTest
+  release:
+    needs: build
+    if: needs.build.outputs.dist == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: android-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish locally signed APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view android-latest >/dev/null 2>&1; then
             gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/android-latest" -f sha="$GITHUB_SHA" -F force=true
-            gh release upload android-latest app-release.apk version.json --clobber
+            gh release upload android-latest dist/app-release.apk dist/version.json --clobber
           else
-            gh release create android-latest --target "$GITHUB_SHA" --title 'AI Usage Widget' --notes 'Android 8+' app-release.apk version.json
+            gh release create android-latest --target "$GITHUB_SHA" --title 'AI Usage Widget' --notes 'Android 8+' dist/app-release.apk dist/version.json
           fi

@@ -10,8 +10,8 @@ android {
   applicationId 'vn.stan.usage'
   minSdk 26
   targetSdk 35
-  versionCode = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
-  versionName = ("1." + (System.getenv("GITHUB_RUN_NUMBER") ?: "1"))
+  versionCode = (project.findProperty('widgetVersion') ?: '1').toInteger()
+  versionName = ("1." + (project.findProperty('widgetVersion') ?: "1"))
  }
  buildFeatures { compose = true }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
