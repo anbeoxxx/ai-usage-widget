@@ -12,6 +12,10 @@ class CoreTest {
  assertEquals(listOf(Meter("5h",33,400),Meter("Tuần",19,999)),parse(1,
  """{"rate_limit":{"primary_window":{"used_percent":33,"reset_after_seconds":300},"secondary_window":{"used_percent":19,"reset_at":999}}}""",100))
  }
+ @Test fun missingWindow(){
+  assertEquals(listOf(Meter("Tuần",61,0)),parse(1,
+   """{"rate_limit":{"primary_window":{"used_percent":null},"secondary_window":{"used_percent":61}}}""",100))
+ }
  @Test fun pacemaker(){assertEquals(.5f,pace(Meter("5h",0,9000),0),.001f)}
  @Test fun colors(){
  assertEquals(7,tint(69,70,90,7))

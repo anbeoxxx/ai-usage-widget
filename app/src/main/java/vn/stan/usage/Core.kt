@@ -13,9 +13,11 @@ fun parse(index:Int, json:String, now:Long):List<Meter>{
  val keys=if(index==0) listOf("five_hour","seven_day","seven_day_opus","seven_day_sonnet") else listOf("primary_window","secondary_window")
  return keys.mapIndexedNotNull { i,key ->
   data.optJSONObject(key)?.let {
-   Meter(periods[i],it.getDouble(if(index==0)"utilization" else "used_percent").toInt(),
+   val used=it.optDouble(if(index==0)"utilization" else "used_percent")
+   if(!used.isFinite()) return@mapIndexedNotNull null
+   Meter(periods[i],used.toInt(),
     if(index==0) runCatching { Instant.parse(it.getString("resets_at")).epochSecond }.getOrDefault(0L)
-    else it.optLong("reset_at",now+it.optLong("reset_after_seconds")))
+    else it.optLong("reset_at",if(it.isNull("reset_after_seconds")) 0L else now+it.optLong("reset_after_seconds")))
   }
  }.also { require(it.isNotEmpty()) }
 }

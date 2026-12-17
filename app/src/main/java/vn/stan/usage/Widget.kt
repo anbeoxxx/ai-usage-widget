@@ -17,6 +17,7 @@ import androidx.glance.unit.ColorProvider
 import org.json.JSONObject
 import java.time.*
 import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 
 val kinds=listOf(Dual::class.java,Single::class.java,Number::class.java,Strip::class.java)
 fun Context.ids()=kinds.flatMap { AppWidgetManager.getInstance(this).getAppWidgetIds(ComponentName(this,it)).toList() }
@@ -36,8 +37,9 @@ fun Context.meters(i:Int,o:JSONObject):List<Meter>{
  return all.filter { it.label=="5h" || o.on(it.label) }
 }
 fun light(c:Context,o:JSONObject)=o.n("Nền")==1 || (o.n("Nền")==3 && c.resources.configuration.uiMode and 48==16)
-fun render(c:Context,o:JSONObject,strip:Boolean):Bitmap {
+fun render(c:Context,o:JSONObject,strip:Boolean,dual:Boolean=false,wPx:Int=960,hPx:Int=420):Bitmap {
  val sources=o.sources()
+ if(dual && sources.size==2) return dualBitmap(wPx,hPx,o,sources.map { c.meters(it,o) },now())
  val w=if(strip || sources.size==2)960 else 480
  val h=if(strip)160 else 420
  val bitmap=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888)
@@ -100,15 +102,21 @@ fun render(c:Context,o:JSONObject,strip:Boolean):Bitmap {
  return bitmap
 }
 class Usage:GlanceAppWidget(){
+ override val sizeMode=SizeMode.Exact
  override suspend fun provideGlance(context:Context,id:GlanceId){
   val num=GlanceAppWidgetManager(context).getAppWidgetId(id)
   provideContent {
    currentState(longPreferencesKey("refresh"))
    val o=context.options(num)
-   val strip=context.kind(num)==3
+   val kind=context.kind(num)
+   val strip=kind==3
+   val size=LocalSize.current
+   val density=context.resources.displayMetrics.density
+   val dual=kind==0 && o.sources().size==2
    Column(GlanceModifier.fillMaxSize().clickable(actionRunCallback<Refresh>())){
-    Image(ImageProvider(render(context,o,strip)),"Mức sử dụng",GlanceModifier.fillMaxWidth().defaultWeight(),contentScale=ContentScale.FillBounds)
-    if(!strip) Text(if(context.prefs().getBoolean("mock",false))"Dữ liệu giả" else "Chạm để làm mới",style=TextStyle(color=ColorProvider(UiColor.Gray),fontSize=10.sp))
+    val bitmap=render(context,o,strip,dual,(size.width.value*density).roundToInt(),(size.height.value*density).roundToInt())
+    Image(ImageProvider(bitmap),"Mức sử dụng. Chạm để làm mới",GlanceModifier.fillMaxWidth().defaultWeight(),contentScale=if(dual)ContentScale.Fit else ContentScale.FillBounds)
+    if(!strip && !dual) Text(if(context.prefs().getBoolean("mock",false))"Dữ liệu giả" else "Chạm để làm mới",style=TextStyle(color=ColorProvider(UiColor.Gray),fontSize=10.sp))
    }
   }
  }

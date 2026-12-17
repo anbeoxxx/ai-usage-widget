@@ -42,6 +42,15 @@ suspend fun refresh(c:Context)=withContext(Dispatchers.IO){
  if(c.active() && !c.prefs().getBoolean("mock",false))Provider.sync(c)
  redraw(c)
 }
+class AfterUpgrade:BroadcastReceiver(){
+ override fun onReceive(context:Context,intent:Intent){
+  if(intent.action!=Intent.ACTION_MY_PACKAGE_REPLACED)return
+  val pending=goAsync()
+  CoroutineScope(Dispatchers.IO).launch {
+   try { redraw(context.applicationContext) } finally { pending.finish() }
+  }
+ }
+}
 class Backup(c:Context,p:WorkerParameters):CoroutineWorker(c,p){
  override suspend fun doWork():Result{
   if(applicationContext.active())refresh(applicationContext)

@@ -1,4 +1,4 @@
-﻿package vn.stan.usage
+package vn.stan.usage
 import android.appwidget.AppWidgetManager
 import android.content.*
 import android.net.Uri
@@ -58,7 +58,17 @@ class Main:ComponentActivity(){
      }
      val preview:@Composable ()->Unit={
       Text("Xem trước",style=MaterialTheme.typography.titleLarge)
-      Image(remember(raw,revision,id){render(this@Main,o,kind(id)==3)}.asImageBitmap(),"Widget",Modifier.fillMaxWidth().heightIn(max=240.dp))
+      val options=AppWidgetManager.getInstance(this@Main).getAppWidgetOptions(id)
+      val land=androidx.compose.ui.platform.LocalConfiguration.current.orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE
+      val density=resources.displayMetrics.density
+      val w=options.getInt(if(land) AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+      val h=options.getInt(if(land) AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+      val image=remember(raw,revision,id,w,h){
+       val k=kind(id)
+       if(w>0 && h>0) render(this@Main,o,k==3,k==0,Math.round(w*density),Math.round(h*density))
+       else render(this@Main,o,k==3,k==0)
+      }
+      Image(image.asImageBitmap(),"Widget",Modifier.fillMaxWidth().heightIn(max=240.dp))
       Button(onClick={
        p.edit().putString("w$id",raw).apply()
        scope.launch {
@@ -92,17 +102,19 @@ class Main:ComponentActivity(){
       }
       title("Nội dung")
       choice("Nguồn","Cả hai/Claude/Codex")
-      choice("Kiểu","Vòng/Thanh/Số lớn")
+      val fixedDual=kind(id)==0 && o.sources().size==2
+      if(!fixedDual) choice("Kiểu","Vòng/Thanh/Số lớn")
       choice("Còn lại","Đã dùng/Còn lại")
-      for(k in listOf("Tuần","Opus","Sonnet","Vạch nhịp"))choice(k,"Tắt/Bật")
+      for(k in if(fixedDual) listOf("Tuần") else listOf("Tuần","Opus","Sonnet","Vạch nhịp"))choice(k,"Tắt/Bật")
       choice("Giờ reset","Đếm ngược/Giờ cụ thể")
       title("Ngưỡng màu")
       for(k in listOf("Vàng","Đỏ","Trong suốt","Bo góc")){
        if(k=="Trong suốt"){
         choice("Thông báo","Tắt/Bật")
         title("Giao diện")
-        choice("Nền","Tối/Sáng/Kính/Theo máy")
+        if(!fixedDual) choice("Nền","Tối/Sáng/Kính/Theo máy")
        }
+       if(fixedDual && k=="Trong suốt")continue
        Text("$k · ${o.n(k)}")
        Slider(o.n(k).toFloat(),{change(k,it.toInt())},valueRange=when(k){
         "Vàng"->0f..o.n("Đỏ").toFloat()
@@ -112,13 +124,16 @@ class Main:ComponentActivity(){
        })
       }
       choice("Cỡ chữ","S/M/L/XL")
-      choice("Logo","Tắt/Bật")
+
       var hex by remember(id){mutableStateOf(o.getString("Màu"))}
+      if(!fixedDual){
+      choice("Logo","Tắt/Bật")
       Row {
        for(h in listOf("#49DCC1","#A591FF","#F68E63","#69BFFF","#E97AC6","#C1EA65"))
         Box(Modifier.padding(5.dp).size(29.dp).background(androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(h)),androidx.compose.foundation.shape.CircleShape).clickable { hex=h;change("Màu",h) })
       }
       OutlinedTextField(hex,{hex=it;if(it.matches(Regex("#[0-9a-fA-F]{6}")))change("Màu",it)},label={Text("Màu nhấn #RRGGBB")})
+      }
       title("Làm mới")
       toggle("Theo dõi liên tục",p.getBoolean("live",false)){
        val service=Intent(this@Main,Live::class.java)
