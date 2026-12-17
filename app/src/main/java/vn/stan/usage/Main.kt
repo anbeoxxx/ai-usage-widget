@@ -1,9 +1,9 @@
-package vn.stan.usage
+﻿package vn.stan.usage
 import android.appwidget.AppWidgetManager
 import android.content.*
 import android.net.Uri
 import android.os.Bundle
-import android.webkit.*
+
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.*
 import androidx.compose.foundation.*
@@ -13,7 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
+
 import androidx.work.*
 import kotlinx.coroutines.*
 import org.json.JSONObject
@@ -140,7 +140,7 @@ class Main:ComponentActivity(){
           vault().edit().remove("cookie$i").apply()
           p.edit().remove("err$i").remove("data$i").apply()
          }
-         CookieManager.getInstance().removeAllCookies(null)
+         logoutCookies(i)
          revision++;scope.launch { redraw(this@Main) }
         }){Text("Đăng xuất")}
        }
@@ -160,32 +160,6 @@ class Main:ComponentActivity(){
      }else Column(Modifier.verticalScroll(rememberScrollState())){list();preview();controls()}
     }
    }
-  }
- }
- @Composable fun Login(i:Int,done:()->Unit){
-  val url=if(i==0)"https://claude.ai/login" else "https://chatgpt.com/auth/login"
-  var view by remember { mutableStateOf<WebView?>(null) }
-  DisposableEffect(Unit){onDispose { view?.destroy() }}
-  Column(Modifier.safeDrawingPadding()){
-   Button(onClick={
-    val cookies=CookieManager.getInstance().getCookie(url).orEmpty().split("; ").filter {
-     if(i==0)it.startsWith("sessionKey=") else it.substringBefore('=').contains("session-token")
-    }.joinToString("; ")
-    if(cookies.isNotEmpty()){
-     vault().edit().putString("cookie$i",cookies).apply()
-     prefs().edit().putString("ua",view?.settings?.userAgentString).apply()
-     CookieManager.getInstance().removeAllCookies(null)
-     done()
-    }else android.widget.Toast.makeText(this@Main,"Chưa tìm thấy phiên đăng nhập",0).show()
-   }){Text("Hoàn tất đăng nhập")}
-   AndroidView(factory={WebView(it).apply{
-    view=this
-    settings.javaScriptEnabled=true
-    settings.domStorageEnabled=true
-    settings.allowFileAccess=false
-    webViewClient=WebViewClient()
-    loadUrl(url)
-   }})
   }
  }
 }
