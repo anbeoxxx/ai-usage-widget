@@ -39,7 +39,8 @@ fun Context.meters(i:Int,o:JSONObject):List<Meter>{
 fun light(c:Context,o:JSONObject)=o.n("Nền")==1 || (o.n("Nền")==3 && c.resources.configuration.uiMode and 48==16)
 fun render(c:Context,o:JSONObject,strip:Boolean,dual:Boolean=false,wPx:Int=960,hPx:Int=420):Bitmap {
  val sources=o.sources()
- if(dual && sources.size==2) return dualBitmap(wPx,hPx,o,sources.map { c.meters(it,o) },now())
+ if(dual && sources.size==2) return dualBitmap(wPx,hPx,o,sources.map { c.meters(it,o) },now(),
+  android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,12f,c.resources.displayMetrics)/12f)
  val w=if(strip || sources.size==2)960 else 480
  val h=if(strip)160 else 420
  val bitmap=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888)

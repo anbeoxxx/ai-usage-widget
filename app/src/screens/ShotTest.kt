@@ -31,14 +31,17 @@ class ShotTest{
   val o=defaults(0)
   save("dual-portrait",render(c,o,false,true,420,224))
   save("dual-landscape",render(c,o,false,true,500,193))
+  save("dual-s11",render(c,o,false,true,500,220))
+  save("dual-narrow",dualBitmap(250,165,defaults(0).put("Giờ reset",1).put("Còn lại",1),
+   List(2){listOf(Meter("5h",0,604799),Meter("Tuần",100,604799))},0))
   val edge=dualBitmap(320,180,o,listOf(
    listOf(Meter("5h",0,18000),Meter("Tuần",100,604799)),
    listOf(Meter("Tuần",39,0))),0)
   save("dual-edge",edge)
   Assert.assertEquals(0xff353538.toInt(),edge.getPixel(30,93))
-  Assert.assertEquals(0xffd24665.toInt(),edge.getPixel(145,156))
+  Assert.assertEquals(0xffa62c35.toInt(),edge.getPixel(145,156))
   Assert.assertEquals(0xff353538.toInt(),edge.getPixel(190,93))
-  Assert.assertEquals(0xffd24665.toInt(),edge.getPixel(190,156))
+  Assert.assertEquals(0xffdedee0.toInt(),edge.getPixel(190,156))
   Assert.assertEquals(0xff353538.toInt(),edge.getPixel(280,156))
   rule.waitForIdle()
   listOf("dual","single","number","strip").forEachIndexed { i,name->save(name,render(c,defaults(i),i==3,i==0)) }

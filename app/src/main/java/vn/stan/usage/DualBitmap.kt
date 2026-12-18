@@ -6,13 +6,13 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-fun dualBitmap(width:Int,height:Int,o:JSONObject,data:List<List<Meter>>,timestamp:Long):Bitmap {
+fun dualBitmap(width:Int,height:Int,o:JSONObject,data:List<List<Meter>>,timestamp:Long,sp:Float=1f):Bitmap {
  val w=width.coerceAtLeast(1)
  val h=height.coerceAtLeast(1)
  val bitmap=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888)
  val canvas=Canvas(bitmap)
  val paint=Paint(Paint.ANTI_ALIAS_FLAG)
- val wine=0xffd24665.toInt()
+ val wine=0xffa62c35.toInt()
  val track=0xff353538.toInt()
  val gray=0xffccccd0.toInt()
  val medium=Typeface.create("sans-serif-medium",Typeface.NORMAL)
@@ -21,7 +21,7 @@ fun dualBitmap(width:Int,height:Int,o:JSONObject,data:List<List<Meter>>,timestam
  canvas.drawRoundRect(0f,0f,w.toFloat(),h.toFloat(),radius,radius,paint)
  val pad=16*unit
  val span=w/2f-2*pad
- val font=unit*(.9f+.1f*o.n("Cỡ chữ"))
+ val font=minOf(sp,h/164f,w/235f)*(.9f+.1f*o.n("Cỡ chữ"))
  val rowHeight=h*.35f
  val gap=7*unit
  fun measure(s:String,size:Float,bold:Boolean=false):Float {
@@ -48,12 +48,12 @@ fun dualBitmap(width:Int,height:Int,o:JSONObject,data:List<List<Meter>>,timestam
   }
   meter to time
  }}
- val labelWidth=measure("Tuần",16*font)
- val valueWidth=measure("100%",20*font,true)
- val wrap=span<180*font || cells.flatten().any { labelWidth+valueWidth+2*gap+measure(it.second,15*font)>span }
+ val labelWidth=measure("Tuần",12*font)
+ val valueWidth=measure("100%",12*font,true)
+ val wrap=span<180*font || cells.flatten().any { labelWidth+valueWidth+2*gap+measure(it.second,11*font)>span }
  cells.forEachIndexed { i,column ->
   val x=i*w/2f+pad
-  draw(names[i],x,h*.18f,22*font,Color.WHITE,true)
+  draw(names[i],x,h*.18f,16*font,Color.WHITE,true)
   column.forEachIndexed { j,(meter,time) ->
    val used=meter?.used?.coerceIn(0,100)
    val value=when {
@@ -62,11 +62,11 @@ fun dualBitmap(width:Int,height:Int,o:JSONObject,data:List<List<Meter>>,timestam
     else -> "$used%"
    }
    val barY=h*.51f+j*rowHeight
-   val baseline=barY-(if(wrap) 31 else 13)*unit
-   draw(rows[j],x,baseline,16*font,Color.WHITE)
-   draw(value,x+labelWidth+gap,baseline,20*font,wine,true)
-   val size=15*font*minOf(1f,span/measure(time,15*font))
-   if(wrap) draw(time,x,barY-9*unit,size,gray)
+   val baseline=barY-(if(wrap) 29 else 13)*font
+   draw(rows[j],x,baseline,12*font,Color.WHITE)
+   draw(value,x+labelWidth+gap,baseline,12*font,Color.WHITE,true)
+   val size=11*font*minOf(1f,span/measure(time,11*font))
+   if(wrap) draw(time,x,barY-8*font,size,gray)
    else draw(time,x+span-measure(time,size),baseline,size,gray)
    val r=2.5f*unit
    fun bar(length:Float,color:Int){
@@ -74,7 +74,7 @@ fun dualBitmap(width:Int,height:Int,o:JSONObject,data:List<List<Meter>>,timestam
     canvas.drawRoundRect(x,barY,x+length,barY+2*r,r,r,paint)
    }
    bar(span,track)
-   if(used!=null && used>0) bar(span*used/100f,wine)
+   if(used!=null && used>0) bar(span*used/100f,if(used==100) wine else 0xffdedee0.toInt())
   }
  }
  return bitmap
