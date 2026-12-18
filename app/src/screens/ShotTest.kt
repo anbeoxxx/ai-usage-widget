@@ -31,7 +31,19 @@ class ShotTest{
   val o=defaults(0)
   save("dual-portrait",render(c,o,false,true,420,224))
   save("dual-landscape",render(c,o,false,true,500,193))
-  save("dual-s11",render(c,o,false,true,500,220))
+  val s11=render(c,o,false,true,500,220)
+  save("dual-s11",s11)
+  for(x in listOf(0,250)){
+   fun ink(left:Int,top:Int)= (top until top+20).count { y ->
+    (x+left until x+110).any { xx -> android.graphics.Color.red(s11.getPixel(xx,y))>=128 }
+   }
+   val title=ink(18,24)
+   Assert.assertTrue(title in 11..13)
+   for(top in listOf(84,161)){
+    val percent=ink(53,top)
+    Assert.assertEquals(title.toDouble(),percent.toDouble(),1.0)
+   }
+  }
   save("dual-narrow",dualBitmap(250,165,defaults(0).put("Giờ reset",1).put("Còn lại",1),
    List(2){listOf(Meter("5h",0,604799),Meter("Tuần",100,604799))},0))
   val edge=dualBitmap(320,180,o,listOf(

@@ -49,11 +49,12 @@ fun dualBitmap(width:Int,height:Int,o:JSONObject,data:List<List<Meter>>,timestam
   meter to time
  }}
  val labelWidth=measure("Tuần",12*font)
- val valueWidth=measure("100%",12*font,true)
+ val titleSize=16*font
+ val valueWidth=measure("100%",titleSize,true)
  val wrap=span<180*font || cells.flatten().any { labelWidth+valueWidth+2*gap+measure(it.second,11*font)>span }
  cells.forEachIndexed { i,column ->
   val x=i*w/2f+pad
-  draw(names[i],x,h*.18f,16*font,Color.WHITE,true)
+  draw(names[i],x,h*.18f,titleSize,Color.WHITE,true)
   column.forEachIndexed { j,(meter,time) ->
    val used=meter?.used?.coerceIn(0,100)
    val value=when {
@@ -64,7 +65,7 @@ fun dualBitmap(width:Int,height:Int,o:JSONObject,data:List<List<Meter>>,timestam
    val barY=h*.51f+j*rowHeight
    val baseline=barY-(if(wrap) 29 else 13)*font
    draw(rows[j],x,baseline,12*font,Color.WHITE)
-   draw(value,x+labelWidth+gap,baseline,12*font,Color.WHITE,true)
+   draw(value,x+labelWidth+gap,baseline,titleSize,Color.WHITE,true)
    val size=11*font*minOf(1f,span/measure(time,11*font))
    if(wrap) draw(time,x,barY-8*font,size,gray)
    else draw(time,x+span-measure(time,size),baseline,size,gray)
